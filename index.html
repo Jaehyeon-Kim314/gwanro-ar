@@ -458,7 +458,7 @@ window.__gwanroDemo=function(R,eye){if(!renderer){renderer=new THREE.WebGLRender
   m.addEventListener('change',upd);upd()})();
 
 /* ===== 측정 세트 저장 (폰 + 공유 시트) ===== */
-const SHARE_URL='';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 넣으세요. 비우면 이 폰에만 저장
+const SHARE_URL='https://script.google.com/u/0/home/projects/1lf8j_ud6wvjoWVr07d1B807h2mtSpqlcaEjLYUKsKe9dMLEpv5HLkOcI/edit';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 넣으세요. 비우면 이 폰에만 저장
 const REC={key:'gwanro-ar-records',mkey:'gwanro-ar-meta',ckey:'gwanro-ar-shared',cur:null,shared:null,busy:false};
 const DEV=(()=>{let d;try{d=localStorage.getItem('gwanro-ar-dev');if(!d){d='D'+Math.random().toString(36).slice(2,10);localStorage.setItem('gwanro-ar-dev',d)}}catch(e){d='Dtmp'}return d})();
 const CODEV=()=>{try{return localStorage.getItem('gwanro-ar-code')||''}catch(e){return''}};
