@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>관로투시 AR · KEPCO 경남</title>
+<style>
+:root{--bg:#f2f4f0;--panel:#ffffff;--ink:#1c2321;--muted:#5d6763;--line:#d5dad3;--soft:#eef1ec;--accent:#c4341f;--ok:#2c7a47;--warn:#9a5c00;
+  --sans:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+.start{max-width:560px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) 40px max(16px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:16px;margin:0}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn.big{padding:14px 18px;font-size:17px}
+.btn:disabled{opacity:.45}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input[type=number],input[type=text],select,textarea{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{font-family:var(--mono);font-size:12px;min-height:80px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cellgrid{display:grid;gap:4px}.cellgrid select{padding:6px 2px;font-size:13px;text-align:center}.cellgrid .lab{font-size:11px;color:var(--muted);text-align:center;align-self:center}
+.bankview{font-family:var(--mono);font-size:13px;white-space:pre;overflow-x:auto;background:var(--soft);border-radius:8px;padding:8px}
+.err{color:var(--accent);font-size:14px}
+/* AR 오버레이 */
+#ov{position:fixed;inset:0;pointer-events:none;font-family:var(--sans);color:#fff}
+#ov .top{pointer-events:auto;margin:calc(env(safe-area-inset-top) + 10px) 10px 0;background:rgba(15,20,18,.78);border-radius:14px;padding:12px 14px}
+#ov .stepno{font-size:12px;opacity:.75}
+#ov .guide{font-size:17px;font-weight:700;line-height:1.35}
+#ov .sub{font-size:13px;opacity:.85;margin-top:4px}
+#ov .aim{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+#ov .aim::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;border-radius:50%}
+#ov .panel{pointer-events:auto;position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);background:rgba(255,255,255,.96);color:var(--ink);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto}
+#ov .hint{color:var(--muted)}
+.dist{font-size:20px;font-weight:800;text-align:center;padding:6px;border-radius:10px;background:var(--soft)}
+.fgraph{width:100%;height:96px;display:block;background:var(--soft);border-radius:8px}
+.dist.ok{background:#e3f2e8;color:var(--ok)}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.res div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.res b{display:block;font-size:22px;font-family:var(--mono)}
+.res span{font-size:12px;color:var(--muted)}
+/* 입장 화면 */
+.gate{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(circle at 50% 18%,#ffffff 0,#f2f4f0 55%,#e6ebe4 100%)}
+.gbox{width:100%;max-width:420px;display:flex;flex-direction:column;gap:16px;text-align:center}
+.glogo{width:96px;height:96px;margin:0 auto}
+.gbox h1{font-size:26px;letter-spacing:-.5px}
+.gby{margin:-10px 0 0;color:var(--muted);font-size:13px}
+.gtag{margin:0;font-size:15px}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
+.feat div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.feat i{font-style:normal;font-size:22px;display:block}
+.feat b{display:block;font-size:14px;margin-top:2px}
+.feat span{font-size:12px;color:var(--muted);line-height:1.4}
+.gin{display:flex;gap:8px}.gin input{flex:1;text-align:center;font-size:18px;letter-spacing:2px;text-transform:uppercase;font-family:var(--mono)}
+.gin input::placeholder{letter-spacing:0;text-transform:none}
+.gfoot{font-size:11px;color:var(--muted);margin:0}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* 측정 세트 */
+.rec{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;background:var(--soft)}
+.rec.cur{border-color:var(--accent)}
+.rec .t{font-weight:700}.rec .m{font-size:12px;color:var(--muted)}
+.rec .row .btn{padding:6px 10px;font-size:13px}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.topbar small{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate" hidden>
+ <div class="gbox">
+  <svg class="glogo" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="none" stroke="#c4341f" stroke-width="2" stroke-dasharray="4 5" opacity=".55"/><circle cx="48" cy="48" r="32" fill="none" stroke="#c4341f" stroke-width="2.5" stroke-dasharray="5 4" opacity=".8"/><circle cx="48" cy="48" r="20" fill="#c4341f"/><circle cx="48" cy="40" r="4.5" fill="#fff"/><circle cx="40" cy="54" r="4.5" fill="#fff"/><circle cx="56" cy="54" r="4.5" fill="#fff"/></svg>
+  <h1>관로투시 AR</h1>
+  <p class="gby">김재현 · KEPCO 경남 지중운영</p>
+  <p class="gtag">합성자계 그래프로 <b>땅속 관로의 심도와 중심</b>을 찾아요</p>
+  <div class="feat">
+   <div><i>📱</i><b>AR 측정 안내</b><span>바닥에 측선과 다음 측정 자리를 띄워줘요</span></div>
+   <div><i>🧲</i><b>합성자계 그래프</b><span>찍을 때마다 그래프가 그려지고 빈 곳을 알려줘요</span></div>
+   <div><i>📍</i><b>심도·중심 역산</b><span>배열·SCADA 전류·시스 비율로 계산해 땅속에 보여줘요</span></div>
+   <div><i>💾</i><b>측정 세트 저장</b><span>동료들과 함께 쌓고, 서로 예시로 불러와요</span></div>
+  </div>
+  <div class="gin"><input id="gcode" type="text" autocomplete="off" autocapitalize="characters" placeholder="입장 코드" aria-label="입장 코드"><button type="button" class="btn primary" id="gok">들어가기</button></div>
+  <p class="err" id="gerr" style="margin:0"></p>
+  <p class="gfoot">한 번 들어오면 이 폰에서는 다시 묻지 않아요 · 저장한 세트는 동료와 공유돼요</p>
+ </div>
+</div>
+
+<div class="start" id="start" hidden>
+  <div class="topbar"><h1>관로투시 AR</h1><small>KEPCO 경남 · 김재현</small></div>
+  <p class="hint">폰 카메라로 바닥에 측정 위치를 띄워 안내하고, 측정이 끝나면 땅속 관로를 화면에 보여줍니다. 안드로이드 크롬 + ARCore가 필요해요. 데이터는 이 폰에만 저장됩니다.</p>
+
+  <section class="card">
+    <h2>측정 기록 정보</h2>
+    <div class="g2"><label class="f">선로명<input type="text" id="rLine" placeholder="예: OO T/L"></label><label class="f">구간<input type="text" id="rSec" placeholder="예: #M1~#M2"></label>
+    <label class="f">저장자<input type="text" id="rAuthor" placeholder="이름 (공유 목록에 표시)"></label><label class="f">측정 일시<input type="datetime-local" id="rAt"></label><label class="f">SCADA 전류 기준 시각<input type="datetime-local" id="rIat"></label></div>
+    <label class="f">실제 굴착 비교 오차 % (선택)<input type="text" id="rErr" inputmode="text" placeholder="굴착으로 확인했을 때만, 예: 80% · +5% · -10%"></label>
+    <label class="f">비고<textarea id="rNote" style="font-family:var(--sans);font-size:14px;min-height:56px" placeholder="날씨, 지형, 링크박스 점검 결과, 특이사항 등"></textarea></label>
+    <p class="hint" id="rCur"></p>
+  </section>
+
+  <section class="card">
+    <h2>1. 관로·전류 설정</h2>
+    <div class="row">
+      <select id="preset" aria-label="설정 불러오기" style="flex:1">
+        <option value="">설정 불러오기…</option>
+        <option value="site1">예시 배치 (4×4, 가상 전류)</option>
+      </select>
+    </div>
+    <details><summary class="hint">역산기에서 복사한 설정 붙여넣기</summary>
+      <textarea id="cfgpaste" aria-label="설정 붙여넣기" placeholder='관로 자계 역산기 → 저장·불러오기 → "AR용 설정 복사"'></textarea>
+      <div class="row"><button type="button" class="btn" id="cfgapply">적용</button><span class="err" id="cfgerr"></span></div>
+    </details>
+    <details id="bankedit"><summary class="hint">관로 배열 편집 (단·열·간격·공별 상)</summary>
+      <div class="g2" style="margin-top:8px"><label class="f">단 수(위→아래)<input type="number" id="eRows" min="1" max="6" step="1"></label><label class="f">열 수<input type="number" id="eCols" min="1" max="6" step="1"></label>
+      <label class="f">가로(열) 중심간격 m<input type="text" id="eGx" inputmode="decimal" placeholder="0.5 또는 0.5,0.6,0.5"></label><label class="f">세로(단) 중심간격 m<input type="text" id="eGy" inputmode="decimal" placeholder="0.5 또는 0.4,0.5,0.5"></label>
+      <label class="f">관 외경 mm<input type="number" id="eD" min="50" max="400" step="1"></label><label class="f">회선 수<select id="eNc"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+      <p class="hint" style="margin:8px 0 4px">도면 단면을 보는 그대로 칸마다 고르세요. 1열 = 왼쪽.</p>
+      <div class="cellgrid" id="cellgrid"></div></details>
+    <div class="bankview" id="bankview"></div>
+    <p class="hint">측정 당일 SCADA 상별 전류(A)와 회선별 전류 방향을 넣으세요. 시스 %는 링크박스 점검 시스전류 ÷ 도체전류예요. 도체와 반대로 흐른다고 보고 보정하며, 보정값은 안전한 쪽(얕게)으로 나와요.</p>
+    <div id="currents"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. 측정 계획</h2>
+    <label class="f">측정 방식<select id="mode"><option value="free">자유 측정 — 아무 데서 시작, 그래프 보며 추가 (추천)</option><option value="guide">목표점 안내 — 정해진 간격으로 순서대로</option></select></label>
+    <p class="hint" id="modehint"></p>
+    <label class="row" style="gap:8px;font-size:14px"><input type="checkbox" id="flatm" style="width:20px;height:20px"> 평지 모드 — AR 바닥 높이를 쓰지 않음 (주차장·도로처럼 평평할 때)</label>
+    <label class="f">배경자계 µT (선택)<input type="number" step="0.01" min="0" id="bgfix" inputmode="decimal" placeholder="관로에서 멀리(5~10m) 떨어져 잰 값. 비우면 6점부터 자동 추정"></label>
+    <div id="guideplan">
+    <div class="g3">
+      <label class="f">간격 m<input type="number" id="stepm" step="0.1" min="0.2" value="0.5"></label>
+      <label class="f">한쪽 범위 m<input type="number" id="range" step="0.5" min="1" value="3"></label>
+      <label class="f">먼저 갈 쪽<select id="first"><option value="1">오른쪽(+)</option><option value="-1">왼쪽(−)</option></select></label>
+    </div>
+    <p class="hint">깊은 관로는 범위를 예상 심도의 2배까지 늘리세요.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. 시작</h2>
+    <button type="button" class="btn primary big" id="enter">AR 시작</button>
+    <p class="err" id="xrmsg"></p>
+    <div id="lastres"></div>
+  </section>
+
+  <section class="card">
+    <h2>측정 세트 (공유)</h2>
+    <p class="hint">기록 정보 + 관로 배열 + 전류·방향·시스 % + 측정점 + 결과가 한 세트예요. 저장하면 같은 코드를 쓰는 동료 모두에게 보여요.</p>
+    <button type="button" class="btn primary big" id="rSave">새 세트로 저장</button>
+    <div class="g2"><button type="button" class="btn" id="rOver">덮어쓰기 저장</button><button type="button" class="btn" id="rNew">새로 시작 (비우기)</button></div>
+    <p class="hint" id="rMsg"></p>
+    <div class="row"><input type="text" id="rFind" placeholder="선로명·구간·저장자 검색" style="flex:1"><button type="button" class="btn" id="rSync">↻ 새로고침</button></div>
+    <p class="hint" id="rStat"></p>
+    <div id="rList" style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto"></div>
+    <div class="g3"><button type="button" class="btn" id="rJson">JSON<br><small>전체 백업</small></button><button type="button" class="btn" id="rCsv">CSV<br><small>엑셀 후처리</small></button><label class="btn" style="text-align:center">가져오기<br><small>JSON 파일</small><input type="file" id="rImp" accept=".json,application/json" hidden></label></div>
+    <p class="hint">"불러오기"는 기록 전체를, "설정만"은 배열·전류·시스만 가져와 새 측정의 예시로 써요. 삭제는 내가 저장한 세트만 돼요.</p>
+  </section>
+</div>
+
+<div id="ov" hidden>
+  <div class="top"><div class="stepno" id="stepno"></div><div class="guide" id="guide"></div><div class="sub" id="sub"></div></div>
+  <div class="aim" id="aim"></div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+/* ===== 입장 코드 ===== */
+(function(){const $=q=>document.querySelector(q);const KEY='gwanro-ar-ok',H='757c0f8d';
+  const hash=t=>{let h=0x811c9dc5;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};
+  const norm=t=>String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');
+  let ok=false;try{ok=hash(norm(localStorage.getItem('gwanro-ar-code')||''))===H}catch(e){}
+  const open=()=>{$('#gate').hidden=true;$('#start').hidden=false;document.dispatchEvent(new Event('gwanro-unlock'))};
+  if(ok){open();return}$('#gate').hidden=false;
+  const tryIn=()=>{const v=$('#gcode').value;if(hash(norm(v))===H){try{localStorage.setItem(KEY,H);localStorage.setItem('gwanro-ar-code',norm(v))}catch(e){}open()}else{$('#gerr').textContent='코드가 맞지 않아요.';const b=$('.gbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}};
+  $('#gok').addEventListener('click',tryIn);$('#gcode').addEventListener('keydown',e=>{if(e.key==='Enter')tryIn()})})();
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n):'–';
+const sgn=(v,n=2)=>Number.isFinite(v)?(v>=0?'+':'−')+Math.abs(v).toFixed(n):'–';
+const PH={a:0,b:-120,c:120};
+const CCOL=[0xc4341f,0x1f7480,0xb07a10,0x5b4b8a];
+
+/* ===== 설정 ===== */
+const BANK44={rows:4,cols:4,sp:0.5,dr:0.1,h:0.03,plus:'last',cells:[['','COM','',''],['1:a','1:b','3:b','3:a'],['0:a','1:c','3:c','2:a'],['0:b','0:c','2:c','2:b']]};
+const PRE={site1:{bank:BANK44,circuits:[{name:'A',group:1,dir:1,off:0,I:[50,50,50]},{name:'B',group:1,dir:1,off:0,I:[50,50,50]},{name:'C',group:2,dir:-1,off:0,I:[150,150,150]},{name:'D',group:2,dir:-1,off:0,I:[150,150,150]}]}};
+let CFG;try{CFG=JSON.parse(localStorage.getItem('gwanro-ar-cfg'))}catch(e){}
+if(!CFG||!CFG.bank)CFG=JSON.parse(JSON.stringify(PRE.site1));
+const saveCfg=()=>{try{localStorage.setItem('gwanro-ar-cfg',JSON.stringify(CFG))}catch(e){}};
+function renderCfg(){if(window.__syncBg)window.__syncBg();const b=CFG.bank;let t='';for(let r=0;r<b.rows;r++){t+=(r+1)+'단 ';for(let c=0;c<b.cols;c++){const v=(b.cells[r]||[])[c]||'';t+=(!v?'빈관':v==='COM'?'통신':(CFG.circuits[+v.split(':')[0]]||{}).name+v.split(':')[1]).padEnd(4,' ')+' '}t+='\n'}
+  t+=`열 간격 ${gapList(b,'x').join(',')}m · 단 간격 ${gapList(b,'y').join(',')}m · 관경 ${Math.round(b.dr*2000)}mm\n측정 + 방향 = ${b.plus==='last'?b.cols+'열':'1열'} 쪽\n전류 방향: `+CFG.circuits.map(c=>c.name+(c.dir<0?'(−)':'(+)')).join(' ');$('#bankview').textContent=t;
+  $('#currents').innerHTML=CFG.circuits.map((c,k)=>`<div class="row" style="margin-top:10px;justify-content:space-between"><b>${esc(c.name)}회선</b><label class="row" style="gap:4px;font-size:13px">시스 %<input type="number" step="1" min="0" max="50" data-sk="${k}" value="${c.sh||0}" style="width:58px"></label><label class="row" style="gap:6px;font-size:13px">방향<select data-dk="${k}" style="width:auto"><option value="1" ${c.dir>=0?'selected':''}>정방향 (+)</option><option value="-1" ${c.dir<0?'selected':''}>역방향 (−)</option></select></label></div><div class="g3" style="margin-top:4px">${['a','b','c'].map((p,i)=>`<label class="f">${esc(c.name)}회선 ${p}상<input type="number" step="0.1" data-k="${k}" data-i="${i}" value="${c.I[i]}"></label>`).join('')}</div>`).join('')}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dk!==undefined){CFG.circuits[+t.dataset.dk].dir=+t.value;saveCfg();renderCfg()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sk!==undefined){CFG.circuits[+t.dataset.sk].sh=Math.max(0,Math.min(50,+t.value||0));saveCfg();return}if(t.dataset.k!==undefined&&t.dataset.i!==undefined){CFG.circuits[+t.dataset.k].I[+t.dataset.i]=+t.value;saveCfg()}});
+$('#preset').addEventListener('change',e=>{if(!e.target.value)return;CFG=JSON.parse(JSON.stringify(PRE[e.target.value]));e.target.value='';saveCfg();renderCfg()});
+$('#cfgapply').addEventListener('click',()=>{try{const c=JSON.parse($('#cfgpaste').value);if(!c.bank||!c.circuits)throw 0;CFG=c;saveCfg();renderCfg();$('#cfgerr').textContent='적용했어요'}catch(e){$('#cfgerr').textContent='형식이 맞지 않아요. 역산기에서 복사한 내용을 그대로 붙여넣으세요.'}});
+function renderEdit(){const b=CFG.bank;$('#eRows').value=b.rows;$('#eCols').value=b.cols;$('#eGx').value=gapList(b,'x').join(',');$('#eGy').value=gapList(b,'y').join(',');$('#eD').value=Math.round(b.dr*2000);$('#eNc').value=CFG.circuits.length;
+  const opts=[['','빈관'],['COM','통신']];CFG.circuits.forEach((c,k)=>['a','b','c'].forEach(p=>opts.push([k+':'+p,c.name+p])));
+  const g=$('#cellgrid');g.style.gridTemplateColumns=`34px repeat(${b.cols},minmax(0,1fr))`;
+  let h='<span></span>';for(let c=0;c<b.cols;c++)h+=`<span class="lab">${c+1}열</span>`;
+  for(let r=0;r<b.rows;r++){h+=`<span class="lab">${r+1}단</span>`;for(let c=0;c<b.cols;c++){const v=(b.cells[r]||[])[c]||'';h+=`<select data-cr="${r}" data-cc="${c}" aria-label="${r+1}단 ${c+1}열">${opts.map(([val,t])=>`<option value="${val}" ${val===v?'selected':''}>${t}</option>`).join('')}</select>`}}
+  g.innerHTML=h}
+function resizeBank(){const b=CFG.bank;const R=Math.max(1,Math.min(6,+$('#eRows').value||b.rows)),Cn=Math.max(1,Math.min(6,+$('#eCols').value||b.cols));
+  const cells=[];for(let r=0;r<R;r++){cells.push([]);for(let c=0;c<Cn;c++)cells[r].push((b.cells[r]||[])[c]||'')}b.rows=R;b.cols=Cn;b.cells=cells}
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.cr!==undefined){CFG.bank.cells[+t.dataset.cr][+t.dataset.cc]=t.value;saveCfg();renderCfg();return}
+  if(t.id==='eRows'||t.id==='eCols'){resizeBank();saveCfg();renderCfg();renderEdit()}
+  else if(t.id==='eGx'||t.id==='eGy'){const k=t.id==='eGx'?'gx':'gy';const v=String(t.value).split(/[,\s]+/).map(Number).filter(n=>n>0&&n<3);if(v.length){CFG.bank[k]=v;saveCfg();renderCfg()}renderEdit()}
+  else if(t.id==='eD'){const v=+t.value;if(v>0){CFG.bank.dr=v/2000;saveCfg();renderCfg()}}
+  else if(t.id==='eNc'){const n=+t.value;const names='ABCD';while(CFG.circuits.length<n){const k=CFG.circuits.length;CFG.circuits.push({name:names[k],group:k,dir:1,off:0,I:[0,0,0]})}
+    if(CFG.circuits.length>n){CFG.circuits.length=n;CFG.bank.cells=CFG.bank.cells.map(row=>row.map(v=>v&&v!=='COM'&&+v.split(':')[0]>=n?'':v))}saveCfg();renderCfg();renderEdit()}});
+$('#preset').addEventListener('change',()=>setTimeout(renderEdit,0));$('#cfgapply').addEventListener('click',()=>setTimeout(renderEdit,0));
+renderCfg();renderEdit();
+
+/* ===== 계산 (역산기와 같은 모델: 도면 기반, 합성값) ===== */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gapList(b,ax){const n=(ax==='x'?b.cols:b.rows)-1;const src=b[ax==='x'?'gx':'gy']||[b.sp||0.5];const out=[];for(let i=0;i<n;i++)out.push(+(src[i]!==undefined?src[i]:src[src.length-1]));return out}
+function axisPos(b,ax){const g=gapList(b,ax);const pos=[0];g.forEach(v=>pos.push(pos[pos.length-1]+v));const tot=pos[pos.length-1];return pos.map(v=>v-tot/2)}
+function spanHalf(b,ax){return gapList(b,ax).reduce((a,v)=>a+v,0)/2}
+function cellPos(b,r,c){const f=b.plus==='last'?1:-1;return{cx:axisPos(b,'x')[c-1]*f,cy:-axisPos(b,'y')[r-1]}}
+function buildCond(b,circ,noSheath){const cx=[],cy=[],re=[],im=[];for(let r=1;r<=b.rows;r++)for(let c=1;c<=b.cols;c++){const v=(b.cells[r-1]||[])[c-1]||'';if(!v||v==='COM')continue;const[ks,p]=v.split(':');const ci=circ[+ks];if(!ci)continue;
+  const shf=noSheath?1:1-Math.min(90,Math.max(0,+ci.sh||0))/100;const m=Math.abs(ci.I['abc'.indexOf(p)])*ci.dir*shf;const a=(PH[p]+(+ci.off||0))*Math.PI/180;const q=cellPos(b,r,c);cx.push(q.cx);cy.push(q.cy);re.push(m*Math.cos(a));im.push(m*Math.sin(a))}return{cx,cy,re,im}}
+function fieldT(x,h,x0,d,C){let ur=0,ui=0,vr=0,vi=0;for(let i=0;i<C.cx.length;i++){const X=x-(x0+C.cx[i]),Y=h+d-C.cy[i],k=0.2/(X*X+Y*Y);ur-=k*Y*C.re[i];ui-=k*Y*C.im[i];vr+=k*X*C.re[i];vi+=k*X*C.im[i]}return Math.sqrt(ur*ur+ui*ui+vr*vr+vi*vi)}
+function solveLin(A,b){const n=b.length;const M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];const d=M[i][i];if(Math.abs(d)<1e-14)return null;for(let k=i+1;k<n;k++){const f=M[k][i]/d;for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j]}}const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i]}return x}
+function lm(fn,p0,lb,ub,maxIt=80){const cl=p=>p.map((v,i)=>Math.min(ub[i],Math.max(lb[i],v)));let p=cl(p0),r=fn(p),cost=r.reduce((s,v)=>s+v*v,0),lam=1e-2;const n=p.length;
+  for(let it=0;it<maxIt;it++){const J=[];for(let j=0;j<n;j++){const h=1e-5*Math.max(1,Math.abs(p[j]));const q=p.slice();q[j]+=h;const rj=fn(q);J.push(rj.map((v,i)=>(v-r[i])/h))}
+    const A=[],g=[];for(let i=0;i<n;i++){A.push([]);let s=0;for(let k=0;k<r.length;k++)s+=J[i][k]*r[k];g.push(s)}for(let i=0;i<n;i++)for(let j=0;j<n;j++){let s=0;for(let k=0;k<r.length;k++)s+=J[i][k]*J[j][k];A[i][j]=s}
+    let ok=false;for(let t=0;t<8;t++){const B=A.map((row,i)=>row.map((v,j)=>i===j?v*(1+lam)+1e-12:v));const dl=solveLin(B,g.map(v=>-v));if(!dl){lam*=10;continue}const pn=cl(p.map((v,i)=>v+dl[i]));const rn=fn(pn);const cn=rn.reduce((s,v)=>s+v*v,0);
+      if(cn<cost){const rel=(cost-cn)/Math.max(cost,1e-12);p=pn;r=rn;cost=cn;lam=Math.max(lam/3,1e-9);ok=true;if(rel<1e-9)it=maxIt;break}lam*=5}if(!ok)break}return{p,cost,r}}
+function solve(pts,noSheath){const P=pts.filter(p=>p.T>0);if(P.length<5)return{error:'측정점이 5개 이상 필요해요.'};const b=CFG.bank;const C=buildCond(b,CFG.circuits,noSheath);if(!C.cx.length)return{error:'관로 배치에 케이블이 없어요.'};
+  const Ts=P.map(q=>q.T),Tmax=Math.max(...Ts),Tmin=Math.min(...Ts);const fixBg=+CFG.bgFix>0?Math.min(+CFG.bgFix,0.95*Tmin):0;const useBg=!fixBg&&P.length>=6;
+  /* 배경자계: 주변 다른 선로·배전선 등에서 오는 자계. 관로 자계와 위상이 맞지 않아 제곱합으로 더해진다고 보고 6점부터 함께 맞춤 */
+  const res=p=>P.map(q=>{const f=fieldT(q.x,b.h+(q.h||0),p[0],p[1],C);return(useBg?Math.hypot(f,p[2]):fixBg?Math.hypot(f,fixBg):f)-q.T});
+  const xpk=P.reduce((m,q)=>q.T>m.T?q:m,P[0]).x;const sols=[];const lb=[-10,0.3],ub=[10,10];if(useBg){lb.push(0);ub.push(0.9*Tmin)}
+  for(const dx of[-1,0,1])for(const d0 of[1.2,2.2,3.4,4.8])for(const g0 of(useBg?[0,0.5*Tmin]:[null])){const p0=[xpk+dx,d0];if(useBg)p0.push(g0);sols.push(lm(res,p0,lb,ub))}
+  sols.sort((a,c)=>a.cost-c.cost);const best=sols[0];
+  const rms=Math.sqrt(best.cost/P.length);const tr=spanHalf(b,'y');
+  const reach=Math.max(...P.map(q=>Math.abs(q.x-best.p[0])));const rel=rms/Tmax;const flat=(fixBg?Math.sqrt(Math.max(0,Tmax*Tmax-fixBg*fixBg))/Math.max(1e-6,Math.sqrt(Math.max(0,Tmin*Tmin-fixBg*fixBg))):Tmax/Tmin)<1.5;
+  let grade='좋음';if(rel>0.10||reach<best.p[1]||flat)grade='낮음';else if(rel>0.05||reach<best.p[1]*1.6)grade='보통';
+  const out={x0:best.p[0],d:best.p[1],top:best.p[1]-tr-b.dr,rel,grade,reach,flat,bg:useBg?best.p[2]:fixBg,bgFixed:!!fixBg};
+  if(!noSheath&&CFG.circuits.some(c=>(+c.sh||0)>0)){const r0=solve(pts,true);if(!r0.error)out.raw={top:r0.top,x0:r0.x0,d:r0.d}}
+  return out}
+const rawNote=R=>R&&R.raw?` (시스 보정 전 ${fmt(R.raw.top)}m)`:'';
+window.__gwanroSolve=solve;
+
+/* ===== AR ===== */
+let renderer,scene,camera,session,hitSource=null,reticle,haveHit=false;
+const hitPos=new THREE.Vector3();
+const st={phase:'zero',P0:null,dirC:null,u:null,targets:[],ti:0,pts:[],group:null,result:null};
+let markerObjs=[];
+const up=new THREE.Vector3(0,1,0);
+
+function makeReticle(){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.RingGeometry(0.05,0.065,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));const dot=new THREE.Mesh(new THREE.CircleGeometry(0.01,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));g.add(ring,dot);g.matrixAutoUpdate=false;g.visible=false;return g}
+function textSprite(text,color='#ffffff',bg='rgba(196,52,31,.92)',scale=0.5){const cv=document.createElement('canvas');const ctx=cv.getContext('2d');ctx.font='bold 56px sans-serif';const w=ctx.measureText(text).width+48;cv.width=w;cv.height=88;
+  ctx.font='bold 56px sans-serif';ctx.fillStyle=bg;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(0,0,w,88,22);else ctx.rect(0,0,w,88);ctx.fill();ctx.fillStyle=color;ctx.textBaseline='middle';ctx.fillText(text,24,46);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));sp.scale.set(scale*w/88,scale,1);sp.renderOrder=10;return sp}
+const ptOn=x=>st.P0.clone().addScaledVector(st.u,x);
+
+function buildMarkers(){if(st.group)scene.remove(st.group);st.group=new THREE.Group();scene.add(st.group);markerObjs=[];
+  const L=Math.max(...st.targets.map(Math.abs))+0.3;const a=ptOn(-L),b=ptOn(L);
+  const lg=new THREE.BufferGeometry().setFromPoints([a,b]);st.group.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xffffff})));
+  const flag=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.4,8),new THREE.MeshBasicMaterial({color:0xc4341f}));flag.position.copy(st.P0).add(new THREE.Vector3(0,0.2,0));st.group.add(flag);
+  const fl=textSprite('0점',undefined,undefined,0.09);fl.position.copy(st.P0).add(new THREE.Vector3(0,0.45,0));st.group.add(fl);
+  st.targets.forEach(x=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.06,0.085,36).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));m.position.copy(ptOn(x)).add(new THREE.Vector3(0,0.003,0));st.group.add(m);
+    const lab=textSprite((x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1),'#1c2321','rgba(255,255,255,.9)',0.06);lab.position.copy(ptOn(x)).add(new THREE.Vector3(0,0.12,0));st.group.add(lab);markerObjs.push(m)});
+  const arrow=textSprite('+ 방향 →','#1c2321','rgba(255,255,255,.9)',0.07);arrow.position.copy(ptOn(L+0.2)).add(new THREE.Vector3(0,0.1,0));st.group.add(arrow)}
+/* 땅속 표시: 바닥에 가상 구덩이를 파고(가림막 + 흙벽) 그 안에 관로를 그린다.
+   가림막은 색은 안 칠하고 깊이만 써서, 구멍 밖에서는 땅속 물체가 카메라 화면에 가려진다. */
+function showDucts(R){const b=CFG.bank;const g=new THREE.Group();
+  const ex=st.u.clone().normalize(),ey=up.clone(),ez=new THREE.Vector3().crossVectors(ex,ey).normalize();
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex,ey,ez));g.position.copy(ptOn(R.x0));
+  const halfB=spanHalf(b,'x')+b.dr,halfH=spanHalf(b,'y')+b.dr;
+  const W=halfB+0.5,Lz=1.2,D=R.d+halfH+0.4;
+  // 1) 가림막: 큰 바닥판에 구멍
+  const sh=new THREE.Shape();sh.moveTo(-15,-15);sh.lineTo(15,-15);sh.lineTo(15,15);sh.lineTo(-15,15);sh.lineTo(-15,-15);
+  const hole=new THREE.Path();hole.moveTo(-W,-Lz);hole.lineTo(-W,Lz);hole.lineTo(W,Lz);hole.lineTo(W,-Lz);hole.lineTo(-W,-Lz);sh.holes.push(hole);
+  const occ=new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));occ.position.y=-0.01;occ.renderOrder=-1;g.add(occ);
+  // 2) 흙벽과 바닥 (면마다 색을 달리해 입체감)
+  const soil=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});
+  const bot=new THREE.Mesh(new THREE.PlaneGeometry(2*W,2*Lz).rotateX(-Math.PI/2),soil(0x3e2a1a));bot.position.set(0,-D,0);g.add(bot);
+  [-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(2*Lz,D).rotateY(Math.PI/2),soil(s<0?0x5a3d26:0x664630));w.position.set(s*W,-D/2,0);g.add(w);
+    const e=new THREE.Mesh(new THREE.PlaneGeometry(2*W,D),soil(s<0?0x7a5434:0x704c30));e.position.set(0,-D/2,s*Lz);g.add(e)});
+  // 3) 벽 눈금: 0.5m마다 줄, 1m마다 숫자
+  for(let k=1;k*0.5<D;k++){const y=-k*0.5;const pts=[[-W,y,-Lz],[W,y,-Lz],[W,y,Lz],[-W,y,Lz],[-W,y,-Lz]].map(p=>new THREE.Vector3(...p).multiplyScalar(0.999));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:k%2?0x8a6a4a:0xd8c2a0})));
+    if(k%2===0){const t=textSprite((k/2)+'m','#ffffff','rgba(0,0,0,.55)',0.08);t.material.depthTest=true;t.renderOrder=0;t.position.set(-W+0.12,y+0.06,-Lz+0.05);g.add(t)}}
+  // 4) 구덩이 테두리 (노랑)
+  [[0,-Lz,2*W+0.06,0.03],[0,Lz,2*W+0.06,0.03]].forEach(([x,z,lx,lz])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(lx,0.01,lz),new THREE.MeshBasicMaterial({color:0xf2c200}));m.position.set(x,0.005,z);g.add(m)});
+  [-W,W].forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.01,2*Lz),new THREE.MeshBasicMaterial({color:0xf2c200}));m.position.set(x,0.005,0);g.add(m)});
+  // 5) 관로 (케이블 방향 = 로컬 z)
+  const len=2*Lz-0.06;
+  for(let r=1;r<=b.rows;r++)for(let c=1;c<=b.cols;c++){const v=(b.cells[r-1]||[])[c-1]||'';const pos=cellPos(b,r,c);
+    const k=v&&v!=='COM'?+v.split(':')[0]:-1;const mat=k>=0?new THREE.MeshBasicMaterial({color:CCOL[k%4]}):new THREE.MeshBasicMaterial({color:v==='COM'?0x8a918d:0xeeeeee,side:THREE.DoubleSide});
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(b.dr,b.dr,len,20,1,v==='').rotateX(Math.PI/2),mat);m.position.set(pos.cx,-(R.d-pos.cy),0);g.add(m)}
+  const env=new THREE.Mesh(new THREE.BoxGeometry(2*halfB+0.12,2*halfH+0.12,len),new THREE.MeshBasicMaterial({color:0xb8bcbc,transparent:true,opacity:.22,depthWrite:false}));env.position.set(0,-R.d,0);g.add(env);
+  // 6) 지표 → 최상부 빨간 줄과 라벨
+  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,-R.top,0)]),new THREE.LineBasicMaterial({color:0xff3b1f})));
+  const lab=textSprite('최상부 '+R.top.toFixed(2)+'m',undefined,undefined,0.12);lab.position.set(0,0.35,0);g.add(lab);
+  scene.add(g);st.ductGroup=g}
+
+function ui(){const P=st.phase;const stepno=$('#stepno'),guide=$('#guide'),sub=$('#sub'),panel=$('#panel');
+  if(P==='zero'){stepno.textContent='1단계 / 4';guide.textContent=st.mode==='free'?'시작할 자리(0점)를 찍으세요':'자기장이 가장 센 곳에 측정기를 놓으세요';sub.textContent=st.mode==='free'?'도로 중간처럼 아무 데서 시작해도 돼요. 바닥을 화면 가운데 원으로 조준하고 버튼을 누르세요.':'측정기를 화면 가운데 원으로 조준하고 아래 버튼을 누르세요.';
+    panel.innerHTML=`<button type="button" class="btn primary big" data-a="zero" ${haveHit?'':'disabled'}>여기가 0점</button><p class="hint">${haveHit?'바닥을 인식했어요.':'폰을 천천히 움직여 바닥을 비춰주세요.'}</p>`}
+  else if(P==='dir'){stepno.textContent='2단계 / 4';guide.textContent='측정기를 돌려 Z가 가장 작은 방향을 찾으세요';sub.textContent='측정기 머리가 가리키는 쪽 바닥(1~2m 앞)을 조준하고 버튼을 누르세요. 그 방향이 케이블 방향이에요.';
+    panel.innerHTML=`<button type="button" class="btn primary big" data-a="dir" ${haveHit?'':'disabled'}>케이블 방향 찍기</button><button type="button" class="btn" data-a="rezero">0점 다시 찍기</button>`}
+  else if(P==='side'){stepno.textContent='2단계 / 4';guide.textContent='측선을 바닥에 그렸어요';sub.textContent='흰 줄이 측선이고, 화면 오른쪽이 + 방향이에요.';
+    panel.innerHTML=`<p style="margin:0">+ 방향(오른쪽)은 관로 단면의 <b>${CFG.bank.plus==='last'?CFG.bank.cols+'열':'1열'} 쪽</b>으로 계산해요.</p><div class="row"><button type="button" class="btn" data-a="flip">반대로 바꾸기</button><button type="button" class="btn primary big" data-a="go" style="flex:1">측정 시작</button></div><button type="button" class="btn" data-a="redir">방향 다시 찍기</button>`}
+  else if(P==='meas'){const x=st.targets[st.ti];const n=st.pts.length;stepno.textContent=`3단계 / 4 · 측정 ${n}/${st.targets.length}`;guide.textContent=x===undefined?'모든 점을 쟀어요':`${x>0?'+':x<0?'−':''}${Math.abs(x).toFixed(1)}m 자리에 측정기를 놓으세요`;
+    sub.textContent=x===undefined?'계산하기를 누르세요.':'빨간 원이 놓을 자리예요. 측정기를 조준한 채 값을 입력하고 기록하세요.';
+    panel.innerHTML=`${x===undefined?'':`<div class="dist" id="dist">조준 중…</div>
+      <div class="g3"><label class="f">X µT<input type="number" step="0.001" id="mX" inputmode="decimal"></label><label class="f">Y µT<input type="number" step="0.001" id="mY" inputmode="decimal"></label><label class="f">Z µT<input type="number" step="0.001" id="mZ" inputmode="decimal"></label></div>
+      <div class="row" style="justify-content:space-between"><span class="hint" id="elev">바닥 높이: 0점과 같음</span><label class="f" style="width:150px">측정기 높이 cm<input type="text" id="mH" inputmode="text" value="${st.hand||0}" title="조준한 바닥에서 측정기까지 높이 (손바닥 위면 약 100)"><button type="button" class="btn" data-a="hsign" style="padding:6px 8px;margin-top:4px">± 부호</button></label></div>
+      <div class="row"><button type="button" class="btn primary big" data-a="rec" style="flex:1">기록</button><button type="button" class="btn" data-a="skip">건너뛰기</button></div>`}
+      <div class="row">${st.ti>0?'<button type="button" class="btn" data-a="back">이전 점</button>':''}<button type="button" class="btn ${x===undefined?'primary big':''}" data-a="calc" ${n>=5?'':'disabled'} style="flex:1">계산하기 (${n}점)</button></div><p class="err" id="merr"></p>`}
+  else if(P==='free'){const n=st.pts.length;stepno.textContent=`3단계 / 4 · 자유 측정 ${n}점`;
+    panel.innerHTML=`<div class="dist" id="faim">조준 중…</div>
+      <svg class="fgraph" id="fgraph" viewBox="0 0 300 96" preserveAspectRatio="none" aria-label="측정값 그래프"></svg>
+      <div class="hint" id="fres"></div>
+      <div class="row" style="align-items:flex-end"><label class="f" style="flex:1">합성 µT<input type="number" step="0.001" id="fT" inputmode="decimal"></label><label class="f" style="width:96px">측정기 높이 cm<input type="text" id="mH" inputmode="text" value="${st.hand||0}"><button type="button" class="btn" data-a="hsign" style="padding:6px 8px;margin-top:4px">± 부호</button></label><button type="button" class="btn primary big" data-a="frec">기록</button></div>
+      <div class="row"><button type="button" class="btn" data-a="fundo" ${n?'':'disabled'} style="flex:1">마지막 점 지우기</button><button type="button" class="btn" data-a="calc" ${n>=5?'':'disabled'} style="flex:1">계산 · 관로 보기</button></div><p class="err" id="merr"></p>`;
+    refreshFree()}
+  else if(P==='done'){const R=st.result;stepno.textContent='4단계 / 4';guide.textContent='땅속 관로를 표시했어요';sub.textContent='측선 쪽 바닥을 비추면 관로가 보여요. 빨간 원이 관로 중심 위예요.';
+    panel.innerHTML=`<div class="res"><div><span>관로 최상부${R.raw?' (시스 보정)':''}</span><b>${fmt(R.top)}m</b>${R.raw?`<span>보정 전 ${fmt(R.raw.top)}m</span>`:''}</div><div><span>관로 중심 위치</span><b>${sgn(R.x0)}m</b></div><div><span>관로 중심 심도</span><b>${fmt(R.d)}m</b></div><div><span>신뢰도</span><b>${R.grade}</b></div></div>
+      ${R.flat?'<p class="err">측정값 차이가 작아(최대/최소 1.5배 미만) 심도를 믿기 어려워요. 양쪽으로 더 넓게 재세요.</p>':R.reach<R.d*1.6?'<p class="hint">측정 범위가 짧아요. 더 넓게 재면 심도가 확실해져요.</p>':''}${R.bg>0.02?`<p class="hint">배경자계 ${fmt(R.bg)}µT${R.bgFixed?' (입력값)':' (자동 추정)'}를 빼고 계산했어요.</p>`:''}
+      <div class="row"><button type="button" class="btn" data-a="more">측정 계속</button><button type="button" class="btn" data-a="rsave">세트 저장</button><button type="button" class="btn" data-a="copy">결과 복사</button><button type="button" class="btn primary" data-a="exit">AR 종료</button></div><p class="hint" id="cmsg"></p>`}
+}
+function setPhase(p){st.phase=p;ui()}
+/* ===== 자유 측정 ===== */
+function modelT(x,R){const b=CFG.bank;return Math.hypot(fieldT(x,b.h,R.x0,R.d,buildCond(b,CFG.circuits)),R.bg||0)}
+function freeAdvice(pts){const n=pts.length;const xs=pts.map(p=>p.x);const free=x=>!xs.some(v=>Math.abs(v-x)<0.4);
+  if(n<5){const cand=[];if(!n)cand.push(0);for(let k=1;k<=8;k++)cand.push(k,-k);const sugg=cand.filter(free).slice(0,2);
+    return{R:null,sugg,advice:n?`1m 간격으로 양쪽을 훑으세요 (${n}/5점). 노란 원이 다음 자리예요.`:'0점에서 첫 값을 재세요.',short:[]}}
+  const R=solve(pts);if(R.error)return{R:null,sugg:[],advice:R.error,short:[]};
+  if(R.flat){const lo=Math.min(...xs),hi=Math.max(...xs);const sugg=[+(lo-1.5).toFixed(1),+(hi+1.5).toFixed(1)].filter(free);
+    return{R:null,pending:R,flat:true,sugg,short:[],advice:`값이 서로 비슷해요. 아직 그래프의 꼭대기(또는 꼬리)만 잰 상태라 심도를 정할 수 없어요. 양쪽으로 1.5m씩 더 바깥(${sugg.map(x=>sgn(x,1)+'m').join(', ')})을 재세요.`}}
+  let xc=R.x0,best=-1;for(let x=R.x0-6;x<=R.x0+6;x+=0.05){const t=modelT(x,R);if(t>best){best=t;xc=x}}
+  const need=Math.min(8,Math.max(1.5,1.3*R.d));const sugg=[],short=[];
+  const lo=Math.min(...xs),hi=Math.max(...xs);const clampX=x=>Math.min(hi+2,Math.max(lo-2,x));
+  for(const s of[-1,1]){const cnt=xs.filter(x=>s*(x-xc)>=0.9*need).length;if(cnt<2){short.push(s);[...new Set([need,need+1].map(v=>+clampX(xc+s*v).toFixed(1)))].filter(free).slice(0,2-cnt).forEach(x=>sugg.push(x))}}
+  const inner=xs.filter(x=>Math.abs(x-xc)<=need).sort((a,c)=>a-c);let gap=0,gx=null;for(let i=1;i<inner.length;i++){const g=inner[i]-inner[i-1];if(g>gap){gap=g;gx=(inner[i]+inner[i-1])/2}}
+  const tail=sugg.slice();let gapX=null;if(gap>Math.max(1.2,R.d/2)&&free(gx)){gapX=+gx.toFixed(1);sugg.push(gapX)}
+  const side=s=>s<0?'왼쪽':'오른쪽';let advice;
+  if(!short.length&&sugg.length===0)advice=R.grade==='좋음'?'충분해요. "계산 · 관로 보기"를 누르세요.':'범위는 충분해요. 값이 흔들린 점이 있으면 다시 재보세요.';
+  else if(short.length)advice=short.map(side).join('·')+` 꼬리가 부족해요. 노란 원(${tail.map(x=>sgn(x,1)+'m').join(', ')}) 쪽을 더 재세요.`+(gapX!==null?` 가운데 ${sgn(gapX,1)}m도 비어 있어요.`:'');
+  else advice=`가운데 빈 곳이 있어요. ${sgn(sugg[0],1)}m 근처를 한 번 재세요.`;
+  return{R,xc,need,sugg,short,advice}}
+function graphSVG(pts,A){const W=300,H=96;if(!pts.length)return`<text x="150" y="52" text-anchor="middle" font-size="12" fill="#5d6763">기록하면 여기에 그래프가 그려져요</text>`;
+  const xsAll=pts.map(p=>p.x).concat(A.sugg||[]);if(A.R)xsAll.push(A.xc-A.need,A.xc+A.need);
+  const x0=Math.min(...xsAll)-0.5,x1=Math.max(...xsAll)+0.5;const Tm=Math.max(...pts.map(p=>p.T))*1.18;
+  const X=x=>6+(x-x0)/(x1-x0)*(W-12),Y=t=>H-8-(t/Tm)*(H-18);let s='';
+  if(A.R)(A.short||[]).forEach(sd=>{const a=sd<0?x0:A.xc+A.need,b=sd<0?A.xc-A.need:x1;s+=`<rect x="${X(a)}" y="0" width="${Math.max(0,X(b)-X(a))}" height="${H}" fill="#f2c200" opacity=".22"/>`});
+  s+=`<line x1="6" y1="${H-8}" x2="${W-6}" y2="${H-8}" stroke="#c9cfc7"/>`;
+  for(let k=Math.ceil(x0);k<=x1;k+=(x1-x0>10?2:1))s+=`<text x="${X(k)}" y="${H-1}" text-anchor="middle" font-size="8" fill="#5d6763">${k}</text>`;
+  if(A.R){let d='';for(let i=0;i<=80;i++){const x=x0+(x1-x0)*i/80;d+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(modelT(x,A.R)).toFixed(1)}const low=A.R.grade==='낮음';s+=`<path d="${d}" fill="none" stroke="#534AB7" stroke-width="2" ${low?'stroke-dasharray="5 4" opacity=".55"':''}/>`;if(low)s+=`<text x="${W-8}" y="12" text-anchor="end" font-size="9" fill="#534AB7">임시 곡선 · 점을 더 재면 확정</text>`;
+    s+=`<line x1="${X(A.xc)}" y1="4" x2="${X(A.xc)}" y2="${H-8}" stroke="#534AB7" stroke-dasharray="3 3" opacity=".6"/>`}
+  (A.sugg||[]).forEach(x=>{s+=`<circle cx="${X(x)}" cy="${H-8}" r="5" fill="none" stroke="#c99a00" stroke-width="2" stroke-dasharray="2 2"/>`});
+  pts.forEach((p,i)=>{s+=`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.T).toFixed(1)}" r="${i===pts.length-1?4.5:3.5}" fill="#c4341f" stroke="#fff" stroke-width="1"/>`});return s}
+function refreshFree(){const A=freeAdvice(st.pts);st.sugg=A.sugg;st.live=A.R;
+  const g=$('#fgraph');if(g)g.innerHTML=graphSVG(st.pts,A);
+  const r=$('#fres');if(r)r.innerHTML=A.flat?`${st.pts.length}점 기록 · <b>판정 대기</b> (값 차이가 작아요)`:A.R?`최상부 <b>${fmt(A.R.top)}m</b>${rawNote(A.R)} · 중심 <b>${sgn(A.R.x0)}m</b> · 신뢰도 <b>${A.R.grade}</b>`:`${st.pts.length}점 기록 · 5점부터 계산해요`;
+  $('#guide').textContent=A.advice;$('#sub').textContent='측정기를 놓은 바닥을 조준하고 합성값을 넣어 기록하세요. 위치와 높이는 자동으로 적혀요.';
+  if(typeof THREE!=='undefined'&&THREE.Group&&st.group&&st.u){if(st.sugG)st.group.remove(st.sugG);st.sugG=new THREE.Group();
+    A.sugg.forEach(x=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.08,0.11,36).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xf2c200}));m.position.copy(ptOn(x)).add(new THREE.Vector3(0,0.004,0));st.sugG.add(m);
+      const l=textSprite(sgn(x,1)+'m','#1c2321','rgba(242,194,0,.95)',0.07);l.position.copy(ptOn(x)).add(new THREE.Vector3(0,0.14,0));st.sugG.add(l)});st.group.add(st.sugG)}}
+function buildFree(){if(st.group)scene.remove(st.group);st.group=new THREE.Group();scene.add(st.group);markerObjs=[];
+  st.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([ptOn(-8),ptOn(8)]),new THREE.LineBasicMaterial({color:0xffffff})));
+  for(let k=-8;k<=8;k++){if(!k)continue;const m=new THREE.Mesh(new THREE.CircleGeometry(0.018,12).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));m.position.copy(ptOn(k)).add(new THREE.Vector3(0,0.003,0));st.group.add(m)}
+  const flag=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.4,8),new THREE.MeshBasicMaterial({color:0xc4341f}));flag.position.copy(st.P0).add(new THREE.Vector3(0,0.2,0));st.group.add(flag);
+  const fl=textSprite('0점',undefined,undefined,0.09);fl.position.copy(st.P0).add(new THREE.Vector3(0,0.45,0));st.group.add(fl);
+  const ar=textSprite('+ 방향 →','#1c2321','rgba(255,255,255,.9)',0.07);ar.position.copy(ptOn(1.2)).add(new THREE.Vector3(0,0.12,0));st.group.add(ar);
+  st.dotG=new THREE.Group();st.group.add(st.dotG);st.sugG=null}
+function addDot(p){if(!st.dotG)return;const m=new THREE.Mesh(new THREE.CircleGeometry(0.045,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x2c7a47}));m.position.copy(p).add(new THREE.Vector3(0,0.005,0));st.dotG.add(m)}
+window.__gwanroFree={freeAdvice,graphSVG,modelT};
+function makeTargets(){const s=Math.max(0.2,+$('#stepm').value||0.5),R=Math.max(1,+$('#range').value||3),f=+$('#first').value||1;const one=[];for(let x=s;x<=R+1e-6;x+=s)one.push(+x.toFixed(2));return[0,...one.map(x=>x*f),...one.map(x=>-x*f)]}
+function alongOff(p){const d=p.clone().sub(st.P0);return{x:d.dot(st.u),y:d.dot(st.dirC)}}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
+  if(a==='zero'&&haveHit){st.P0=hitPos.clone();setPhase('dir')}
+  else if(a==='rezero'){st.P0=null;setPhase('zero')}
+  else if(a==='dir'&&haveHit){const v=hitPos.clone().sub(st.P0);v.y=0;if(v.length()<0.3){$('#sub').textContent='0점에서 30cm 이상 떨어진 바닥을 조준하세요.';return}st.dirC=v.normalize();
+    const camRight=new THREE.Vector3().setFromMatrixColumn(renderer.xr.getCamera(camera).matrixWorld,0);camRight.y=0;st.u=new THREE.Vector3().crossVectors(st.dirC,up).normalize();if(st.u.dot(camRight)<0)st.u.negate();
+    st.ti=0;st.pts=[];if(st.mode==='free'){st.targets=[];buildFree()}else{st.targets=makeTargets();buildMarkers()}setPhase('side')}
+  else if(a==='redir'){if(st.group)scene.remove(st.group);if(st.ductGroup){scene.remove(st.ductGroup);st.ductGroup=null}setPhase('dir')}
+  else if(a==='flip'){CFG.bank.plus=CFG.bank.plus==='last'?'first':'last';saveCfg();ui()}
+  else if(a==='go'){setPhase(st.mode==='free'?'free':'meas')}
+  else if(a==='frec'){const T=parseFloat($('#fT').value);if(!(T>0)){$('#merr').textContent='합성값(µT)을 입력하세요.';return}
+    if(!haveHit){$('#merr').textContent='측정기를 놓은 바닥을 화면 가운데 원으로 조준하세요.';return}
+    const ao=alongOff(hitPos);st.hand=parseFloat($('#mH').value)||0;const h=+((flatOn()?0:hitPos.y-st.P0.y)+st.hand/100).toFixed(3);
+    st.pts.push({x:+ao.x.toFixed(3),off:+ao.y.toFixed(3),h,X:T,Y:0,Z:0,T});addDot(hitPos);saveRun();ui();const f=$('#fT');if(f)f.focus()}
+  else if(a==='hsign'){const h=$('#mH');const v=parseFloat(h.value)||0;h.value=String(-v||0);st.hand=-v||0}
+  else if(a==='fundo'){st.pts.pop();if(st.dotG&&st.dotG.children.length)st.dotG.remove(st.dotG.children[st.dotG.children.length-1]);saveRun();ui()}
+  else if(a==='rec'){const X=parseFloat($('#mX').value),Y=parseFloat($('#mY').value||'0'),Z=parseFloat($('#mZ').value||'0');
+    if(!Number.isFinite(X)){$('#merr').textContent='X값을 입력하세요. 합성값만 있으면 X에 넣으세요.';return}
+    if(!haveHit){$('#merr').textContent='바닥을 조준하세요.';return}
+    const ao=alongOff(hitPos);const T=Math.hypot(X,Y||0,Z||0);st.hand=parseFloat($('#mH').value)||0;const h=+((flatOn()?0:hitPos.y-st.P0.y)+st.hand/100).toFixed(3);st.pts=st.pts.filter(p=>p.ti!==st.ti);st.pts.push({ti:st.ti,x:+ao.x.toFixed(3),off:+ao.y.toFixed(3),h,X,Y:Y||0,Z:Z||0,T});
+    markerObjs[st.ti].material.color.set(0x2c7a47);st.ti++;saveRun();ui()}
+  else if(a==='skip'){st.ti++;ui()}
+  else if(a==='back'){st.ti=Math.max(0,st.ti-1);ui()}
+  else if(a==='calc'){const R=solve(st.pts);if(R.error){$('#merr').textContent=R.error;return}st.result=R;if(st.ductGroup)scene.remove(st.ductGroup);showDucts(R);saveRun();setPhase('done')}
+  else if(a==='more'){if(st.ductGroup){scene.remove(st.ductGroup);st.ductGroup=null}setPhase(st.mode==='free'?'free':'meas')}
+  else if(a==='copy'){const R=st.result;const txt=resultText(R);const m=$('#cmsg');try{navigator.clipboard.writeText(txt).then(()=>m.textContent='복사했어요. 역산기 → 저장·불러오기 → AR 측정값 붙여넣기에 넣을 수 있어요.',()=>m.textContent='복사가 막혀 있어요.')}catch(err){m.textContent='복사가 막혀 있어요.'}}
+  else if(a==='rsave'){const m=$('#cmsg');const r=saveRecord(REC.cur||null);m.textContent=r?`"${r.line||'이름 없음'}" 세트로 저장했어요.`:'저장하지 못했어요.'}
+  else if(a==='exit'){session&&session.end()}
+});
+function resultText(R){return JSON.stringify({type:'gwanro-ar',savedAt:new Date().toISOString(),result:R?{top:+R.top.toFixed(3),x0:+R.x0.toFixed(3),d:+R.d.toFixed(3),grade:R.grade,topRaw:R.raw?+R.raw.top.toFixed(3):undefined,sheath:CFG.circuits.map(c=>+c.sh||0)}:null,pts:st.pts.map(p=>({x:p.x,h:p.h||0,X:p.X,Y:p.Y,Z:p.Z}))})}
+function saveRun(){try{localStorage.setItem('gwanro-ar-last',resultText(st.result))}catch(e){}}
+function showLast(){try{const r=JSON.parse(localStorage.getItem('gwanro-ar-last'));if(r&&r.pts&&r.pts.length){$('#lastres').innerHTML=`<p class="hint">지난 측정: ${r.pts.length}점${r.result?`, 최상부 ${fmt(r.result.top)}m, 중심 ${sgn(r.result.x0)}m`:''}</p><div class="row"><button type="button" class="btn" id="copylast">지난 측정 복사</button><button type="button" class="btn" id="recalc">현재 설정으로 다시 계산</button></div><p class="hint" id="recalcres"></p>`;
+  $('#recalc').onclick=()=>{const P=r.pts.map(q=>({x:q.x,h:q.h||0,T:Math.hypot(q.X||0,q.Y||0,q.Z||0)}));const R=solve(P);$('#recalcres').innerHTML=R.error?esc(R.error):`<b>최상부 ${fmt(R.top)}m</b>${rawNote(R)} · 중심 ${sgn(R.x0)}m · 중심심도 ${fmt(R.d)}m · 신뢰도 ${R.grade}`};
+  $('#copylast').onclick=()=>{try{navigator.clipboard.writeText(JSON.stringify(r))}catch(e){}}}}catch(e){}}
+showLast();
+
+async function start(){const msg=$('#xrmsg');msg.textContent='';
+  if(!navigator.xr){msg.textContent='이 브라우저는 AR을 지원하지 않아요. 안드로이드 크롬에서 열어주세요.';return}
+  let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
+  if(!ok){msg.textContent='이 폰에서 AR을 쓸 수 없어요. Play 스토어에서 "Google Play 서비스 AR"을 설치·업데이트해보세요.';return}
+  try{
+    session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('#ov')}});
+  }catch(e){msg.textContent='AR을 시작하지 못했어요. 카메라 권한을 허용했는지 확인하세요.';return}
+  if(!renderer){renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(window.devicePixelRatio);renderer.setSize(window.innerWidth,window.innerHeight);renderer.xr.enabled=true;document.body.appendChild(renderer.domElement);
+    scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,window.innerWidth/window.innerHeight,0.01,50);reticle=makeReticle();scene.add(reticle)}
+  renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);
+  $('#ov').hidden=false;$('#start').hidden=true;
+  $('#ov').addEventListener('beforexrselect',ev=>ev.preventDefault());
+  const viewer=await session.requestReferenceSpace('viewer');hitSource=await session.requestHitTestSource({space:viewer});
+  Object.assign(st,{phase:'zero',P0:null,dirC:null,u:null,targets:[],ti:0,pts:[],result:null,mode:$('#mode').value,sugg:[],sugG:null,dotG:null});if(st.group){scene.remove(st.group);st.group=null}if(st.ductGroup){scene.remove(st.ductGroup);st.ductGroup=null}
+  ui();
+  session.addEventListener('end',()=>{hitSource=null;haveHit=false;$('#ov').hidden=true;$('#start').hidden=false;renderer.setAnimationLoop(null);showLast();renderRecs()});
+  let lastHave=false;
+  renderer.setAnimationLoop((time,frame)=>{if(frame&&hitSource){const ref=renderer.xr.getReferenceSpace();const hits=frame.getHitTestResults(hitSource);
+      if(hits.length){const pose=hits[0].getPose(ref);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);hitPos.setFromMatrixPosition(reticle.matrix);haveHit=true}else{reticle.visible=false;haveHit=false}
+      if(haveHit!==lastHave&&(st.phase==='zero'||st.phase==='dir')){lastHave=haveHit;ui()}
+      if(st.phase==='meas'&&st.u){markerObjs.forEach((m,i)=>{if(i===st.ti){m.material.color.set(0xc4341f);const s=1+0.15*Math.sin(time/180);m.scale.set(s,1,s)}else if(!st.pts.some(p=>p.ti===i)){m.material.color.set(0xffffff);m.scale.set(1,1,1)}else m.scale.set(1,1,1)});
+        const el=$('#dist');const x=st.targets[st.ti];if(el&&x!==undefined){if(!haveHit){el.textContent='바닥을 비춰주세요';el.className='dist'}else{const ao=alongOff(hitPos);const dx=x-ao.x;const off=ao.y;
+          if(Math.abs(dx)<0.05&&Math.abs(off)<0.08){el.textContent='여기에 놓으세요 ✓';el.className='dist ok'}else{const parts=[];if(Math.abs(dx)>=0.05)parts.push(`${dx>0?'오른쪽':'왼쪽'}으로 ${Math.round(Math.abs(dx)*100)}cm`);if(Math.abs(off)>=0.08)parts.push(`측선에서 ${Math.round(Math.abs(off)*100)}cm 벗어남`);el.textContent=parts.join(' · ');el.className='dist'}
+          const ev=$('#elev');if(ev){const dh=hitPos.y-st.P0.y;ev.textContent=flatOn()?'평지 모드: 바닥 높이 무시':Math.abs(dh)<0.05?'바닥 높이: 0점과 같음':`바닥 높이: 0점보다 ${Math.round(Math.abs(dh)*100)}cm ${dh>0?'높음':'낮음'}`}}}}}
+      if(st.phase==='free'&&st.u){const el=$('#faim');if(el){if(!haveHit){el.textContent='측정기를 놓은 바닥을 비춰주세요';el.className='dist'}else{const ao=alongOff(hitPos);const dh=hitPos.y-st.P0.y;
+          let t=`조준 위치 ${sgn(ao.x,1)}m`+(!flatOn()&&Math.abs(dh)>=0.05?` · 바닥 ${dh>0?'+':'−'}${Math.round(Math.abs(dh)*100)}cm`:'');const near=(st.sugg||[]).some(x=>Math.abs(x-ao.x)<0.25);el.textContent=t+(near?' · 추천 위치 ✓':'');el.className=near?'dist ok':'dist'}}
+        if(st.sugG)st.sugG.children.forEach(m=>{if(m.isMesh){const k=1+0.15*Math.sin(time/180);m.scale.set(k,1,k)}})}
+    renderer.render(scene,camera)});
+}
+window.__gwanroDemo=function(R,eye){if(!renderer){renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.01,50)}
+  st.P0=new THREE.Vector3(0,0,0);st.dirC=new THREE.Vector3(0,0,-1);st.u=new THREE.Vector3(1,0,0);st.targets=makeTargets();buildMarkers();showDucts(R);
+  camera.position.set(...eye);camera.lookAt(R.x0,-0.5,0);renderer.render(scene,camera)};
+(function(){const m=$('#mode');try{const v=localStorage.getItem('gwanro-ar-mode');if(v)m.value=v}catch(e){}
+  const upd=()=>{const f=m.value==='free';$('#guideplan').hidden=f;$('#modehint').textContent=f?'도로 중간 등 아무 데서 시작해 1m 간격으로 훑고, 화면 그래프와 노란 원 안내를 따라 점을 더하세요. 합성값만 넣으면 돼요.':'0점(최대점)에서 시작해 정해진 간격의 빨간 원을 순서대로 따라가요.';try{localStorage.setItem('gwanro-ar-mode',m.value)}catch(e){}};
+  m.addEventListener('change',upd);upd()})();
+
+/* ===== 측정 세트 저장 (폰 + 공유 시트) ===== */
+const SHARE_URL='';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 넣으세요. 비우면 이 폰에만 저장
+const REC={key:'gwanro-ar-records',mkey:'gwanro-ar-meta',ckey:'gwanro-ar-shared',cur:null,shared:null,busy:false};
+const DEV=(()=>{let d;try{d=localStorage.getItem('gwanro-ar-dev');if(!d){d='D'+Math.random().toString(36).slice(2,10);localStorage.setItem('gwanro-ar-dev',d)}}catch(e){d='Dtmp'}return d})();
+const CODEV=()=>{try{return localStorage.getItem('gwanro-ar-code')||''}catch(e){return''}};
+const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+let META;try{META=JSON.parse(localStorage.getItem(REC.mkey))}catch(e){}
+if(!META)META={line:'',section:'',measuredAt:nowLocal(),currentAt:nowLocal(),note:'',cur:null};
+try{META.author=localStorage.getItem('gwanro-ar-author')||META.author||''}catch(e){}
+REC.cur=META.cur||null;
+try{REC.shared=JSON.parse(localStorage.getItem(REC.ckey))}catch(e){}
+const MF={rAuthor:'author',rLine:'line',rSec:'section',rAt:'measuredAt',rIat:'currentAt',rErr:'excavErr',rNote:'note'};
+const saveMeta=()=>{META.cur=REC.cur;try{localStorage.setItem(REC.mkey,JSON.stringify(META));localStorage.setItem('gwanro-ar-author',META.author||'')}catch(e){}};
+for(const id in MF)$('#'+id).addEventListener('input',e=>{META[MF[id]]=e.target.value;saveMeta()});
+const loadRecs=()=>{try{return JSON.parse(localStorage.getItem(REC.key))||[]}catch(e){return[]}};
+const putRecs=a=>{try{localStorage.setItem(REC.key,JSON.stringify(a));return true}catch(e){return false}};
+function allRecs(){const m=new Map();(REC.shared||[]).forEach(r=>m.set(r.id,Object.assign({},r,{_srv:true})));loadRecs().forEach(r=>{if(!m.has(r.id))m.set(r.id,Object.assign({},r,{_srv:false}))});return[...m.values()].sort((x,y)=>(y.savedAt||'').localeCompare(x.savedAt||''))}
+const findRec=id=>allRecs().find(x=>x.id===id);
+const mine=r=>!r.deviceId||r.deviceId===DEV;
+function renderMeta(){for(const id in MF)$('#'+id).value=META[MF[id]]||'';const r=REC.cur&&findRec(REC.cur);$('#rCur').textContent=r?`불러온 세트: ${r.line||'이름 없음'} ${r.section||''}${mine(r)?' (덮어쓰기 가능)':' (동료 세트 — 저장하면 내 새 세트로 저장돼요)'}`:'새 세트 (아직 저장 안 함)'}
+function lastRun(){if(st.pts&&st.pts.length)return{pts:st.pts.map(p=>({x:p.x,h:p.h||0,X:p.X,Y:p.Y,Z:p.Z}))};try{const r=JSON.parse(localStorage.getItem('gwanro-ar-last'));if(r&&r.pts)return{pts:r.pts}}catch(e){}return{pts:[]}}
+function errPct(t){const m=String(t||'').replace(/[−–]/g,'-').match(/[-+]?\d+(\.\d+)?/);return m?+m[0]:null}
+function bankText(b){return b.cells.map((row,r)=>(r+1)+'단['+row.map(v=>!v?'빈':v==='COM'?'통신':(CFG.circuits[+v.split(':')[0]]||{}).name+v.split(':')[1]).join(' ')+']').join(' ')}
+function buildRecord(id){const run=lastRun();const P=run.pts.map(q=>({x:q.x,h:q.h||0,T:Math.hypot(q.X||0,q.Y||0,q.Z||0)}));const R=P.length>=5?solve(P):null;
+  return{schema:'gwanro-record/1',id:id||('R'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),savedAt:new Date().toISOString(),author:META.author||'',deviceId:DEV,
+    line:META.line||'',section:META.section||'',measuredAt:META.measuredAt||'',currentAt:META.currentAt||'',note:META.note||'',excavErr:(META.excavErr||'').trim(),excavErrPct:errPct(META.excavErr),
+    circuits:CFG.circuits.map(c=>({name:c.name,dir:c.dir<0?-1:1,sheathPct:+c.sh||0,Ia:+c.I[0]||0,Ib:+c.I[1]||0,Ic:+c.I[2]||0})),
+    bank:{rows:CFG.bank.rows,cols:CFG.bank.cols,gx_m:gapList(CFG.bank,'x'),gy_m:gapList(CFG.bank,'y'),ductOD_mm:Math.round(CFG.bank.dr*2000),plus:CFG.bank.plus,cells:CFG.bank.cells,text:bankText(CFG.bank)},
+    points:run.pts.map(q=>({x_m:q.x,h_m:q.h||0,T_uT:+Math.hypot(q.X||0,q.Y||0,q.Z||0).toFixed(4),X:q.X||0,Y:q.Y||0,Z:q.Z||0})),
+    result:R&&!R.error?{top_m:+R.top.toFixed(3),center_x_m:+R.x0.toFixed(3),center_depth_m:+R.d.toFixed(3),grade:R.grade,top_noSheath_m:R.raw?+R.raw.top.toFixed(3):null,bg_uT:+(R.bg||0).toFixed(3),bgFixed:!!R.bgFixed}:null,flatMode:flatOn(),
+    cfg:JSON.parse(JSON.stringify(CFG)),synced:false}}
+/* 공유 서버 */
+async function api(action,body){if(!SHARE_URL)throw new Error('no-url');
+  const res=action==='list'?await fetch(`${SHARE_URL}?action=list&code=${encodeURIComponent(CODEV())}`):await fetch(SHARE_URL,{method:'POST',body:JSON.stringify(Object.assign({action,code:CODEV()},body))});
+  const j=await res.json();if(!j.ok)throw new Error(j.error||'fail');return j}
+const stat=t=>{$('#rStat').textContent=t};
+async function sync(){if(!SHARE_URL){stat('공유 저장소가 연결되지 않아 이 폰에만 저장돼요.');renderRecs();return}if(REC.busy)return;REC.busy=true;stat('공유 목록을 받는 중…');
+  try{const a=loadRecs();let up=0,fail=0;for(const r of a.filter(r=>!r.synced&&mine(r))){try{r.deviceId=DEV;const c=Object.assign({},r);delete c.synced;await api('save',{record:c});r.synced=true;up++}catch(e){fail++}}putRecs(a);
+    const j=await api('list');REC.shared=j.records||[];try{localStorage.setItem(REC.ckey,JSON.stringify(REC.shared))}catch(e){}
+    stat(`공유 세트 ${REC.shared.length}개 · ${new Date().toTimeString().slice(0,5)} 기준`+(up?` · 내 세트 ${up}개 올림`:'')+(fail?` · ${fail}개 대기 중(다음에 다시 올려요)`:''))}
+  catch(e){stat(e.message==='code'?'공유 저장소 코드가 맞지 않아요.':'공유 저장소에 연결하지 못했어요. 폰에 저장해 두고 다음에 올려요.')}
+  REC.busy=false;renderRecs();renderMeta()}
+function saveRecord(id){if(id){const o=findRec(id);if(o&&!mine(o))id=null}const a=loadRecs();const r=buildRecord(id);const i=id?a.findIndex(x=>x.id===id):-1;if(i>=0)a[i]=r;else a.unshift(r);if(!putRecs(a))return null;REC.cur=r.id;saveMeta();renderRecs();renderMeta();sync();return r}
+function applyRecord(r,cfgOnly){CFG=JSON.parse(JSON.stringify(r.cfg));saveCfg();
+  if(!cfgOnly){META=Object.assign({},META,{line:r.line,section:r.section,measuredAt:r.measuredAt,currentAt:r.currentAt,note:r.note,excavErr:r.excavErr||''});REC.cur=r.id;saveMeta();
+    try{localStorage.setItem('gwanro-ar-last',JSON.stringify({type:'gwanro-ar',savedAt:r.savedAt,result:r.result?{top:r.result.top_m,x0:r.result.center_x_m}:null,pts:r.points.map(p=>({x:p.x_m,h:p.h_m,X:p.X,Y:p.Y,Z:p.Z}))}))}catch(e){}}
+  renderCfg();renderEdit();renderMeta();showLast();renderRecs()}
+function renderRecs(){const q=($('#rFind').value||'').trim().toLowerCase();const a=allRecs().filter(r=>!q||[r.line,r.section,r.author,r.note,r.excavErr].join(' ').toLowerCase().includes(q));const L=$('#rList');
+  if(!a.length){L.innerHTML=`<p class="hint">${q?'검색 결과가 없어요.':'저장된 세트가 없어요.'}</p>`;return}
+  L.innerHTML=a.map(r=>{const my=mine(r);const tag=!r._srv?'<span style="color:var(--warn)">· 공유 대기</span>':my?'<span style="color:var(--ok)">· 내 세트</span>':'';
+    return`<div class="rec ${r.id===REC.cur?'cur':''}"><span class="t">${esc(r.line||'이름 없음')} <span style="font-weight:400">${esc(r.section||'')}</span></span>
+    <span class="m">👤 ${esc(r.author||'이름 없음')} ${tag}</span>
+    <span class="m">${esc((r.measuredAt||'').replace('T',' '))} · ${(r.points||[]).length}점 · ${r.result?'최상부 '+fmt(r.result.top_m)+'m · 중심 '+sgn(r.result.center_x_m)+'m':'결과 없음'} · 시스 ${(r.circuits||[]).map(c=>c.sheathPct).join('/')}%</span>
+    ${r.excavErr?`<span class="m" style="color:var(--ok)">⛏ 실굴착 비교 오차 ${esc(r.excavErr)}</span>`:''}
+    ${r.note?`<span class="m">📝 ${esc(r.note)}</span>`:''}
+    <div class="row"><button type="button" class="btn" data-rl="${esc(r.id)}">불러오기</button><button type="button" class="btn" data-rc="${esc(r.id)}">설정만</button>${my?`<button type="button" class="btn" data-rd="${esc(r.id)}">삭제</button>`:''}</div></div>`}).join('')}
+$('#rFind').addEventListener('input',renderRecs);$('#rSync').addEventListener('click',sync);
+document.addEventListener('click',async e=>{const l=e.target.closest('[data-rl]'),c=e.target.closest('[data-rc]'),d=e.target.closest('[data-rd]');
+  if(l||c){const r=findRec((l||c).dataset[l?'rl':'rc']);if(!r||!r.cfg)return;applyRecord(r,!!c);$('#rMsg').textContent=c?`"${r.line||'이름 없음'}"의 배열·전류·시스 설정을 가져왔어요. 오늘 전류로 고쳐 쓰세요.`:`"${r.line||'이름 없음'}" 세트를 불러왔어요.`;window.scrollTo({top:0,behavior:'smooth'})}
+  if(d){const id=d.dataset.rd;if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='한 번 더 누르면 삭제';d.style.color='var(--accent)';setTimeout(()=>{if(d.isConnected){d.dataset.sure='';d.textContent='삭제';d.style.color=''}},3000);return}
+    const r=findRec(id);putRecs(loadRecs().filter(x=>x.id!==id));if(REC.cur===id){REC.cur=null;saveMeta()}
+    if(r&&r._srv&&SHARE_URL){try{await api('delete',{id,deviceId:DEV});REC.shared=(REC.shared||[]).filter(x=>x.id!==id);try{localStorage.setItem(REC.ckey,JSON.stringify(REC.shared))}catch(e){}}catch(err){$('#rMsg').textContent='공유 저장소에서 지우지 못했어요. 잠시 후 다시 해보세요.'}}
+    renderRecs();renderMeta()}});
+$('#rSave').addEventListener('click',()=>{if(SHARE_URL&&!(META.author||'').trim()){$('#rMsg').textContent='저장자 이름을 먼저 적어주세요 (맨 위 기록 정보).';$('#rAuthor').focus();return}const r=saveRecord(null);$('#rMsg').textContent=r?`저장했어요 (${r.points.length}점${r.result?', 최상부 '+fmt(r.result.top_m)+'m':''}).`:'저장 공간이 부족해요. JSON으로 내보낸 뒤 오래된 세트를 지워주세요.'});
+$('#rOver').addEventListener('click',()=>{const o=REC.cur&&findRec(REC.cur);if(!o){$('#rMsg').textContent='불러온 세트가 없어요. "새 세트로 저장"을 쓰세요.';return}if(!mine(o)){$('#rMsg').textContent='동료 세트는 덮어쓸 수 없어요. "새 세트로 저장"을 쓰세요.';return}const r=saveRecord(REC.cur);$('#rMsg').textContent=r?'덮어썼어요.':'저장하지 못했어요.'});
+$('#rNew').addEventListener('click',()=>{REC.cur=null;META={author:META.author||'',line:'',section:'',measuredAt:nowLocal(),currentAt:nowLocal(),note:'',excavErr:''};saveMeta();try{localStorage.removeItem('gwanro-ar-last')}catch(e){}$('#lastres').innerHTML='';renderMeta();renderRecs();$('#rMsg').textContent='기록 정보와 지난 측정을 비웠어요. 관로·전류 설정은 그대로예요.'});
+function download(name,text,type){const blob=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const stamp=()=>nowLocal().replace(/[-:T]/g,'').slice(0,12);
+const clean=r=>{const c=Object.assign({},r);delete c._srv;delete c.synced;return c};
+$('#rJson').addEventListener('click',()=>{const a=allRecs();if(!a.length){$('#rMsg').textContent='내보낼 세트가 없어요.';return}download(`관로측정세트_${stamp()}.json`,JSON.stringify({schema:'gwanro-records/1',exportedAt:new Date().toISOString(),records:a.map(clean)},null,1),'application/json')});
+$('#rCsv').addEventListener('click',()=>{const a=allRecs();if(!a.length){$('#rMsg').textContent='내보낼 세트가 없어요.';return}
+  const q=v=>{v=v==null?'':String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const cH=[];for(let k=0;k<4;k++)cH.push(`회선${k+1}_이름`,`회선${k+1}_방향`,`회선${k+1}_시스%`,`회선${k+1}_a상A`,`회선${k+1}_b상A`,`회선${k+1}_c상A`);
+  const head=['세트ID','저장자','선로명','구간','측정일시','전류기준시각','비고','배열_단','배열_열','열간격m','단간격m','관외경mm','배열',...cH,'결과_최상부m','결과_중심위치m','결과_중심심도m','결과_시스보정전최상부m','신뢰도','실굴착비교오차','실굴착비교오차%','점번호','x_m','높이_m','합성_uT','X_uT','Y_uT','Z_uT'];
+  const rows=[head];a.forEach(r=>{const cv=[];for(let k=0;k<4;k++){const c=(r.circuits||[])[k];cv.push(...(c?[c.name,c.dir,c.sheathPct,c.Ia,c.Ib,c.Ic]:['','','','','','']))}
+    const R=r.result||{},B=r.bank||{gx_m:[],gy_m:[]};const base=[r.id,r.author,r.line,r.section,(r.measuredAt||'').replace('T',' '),(r.currentAt||'').replace('T',' '),r.note,B.rows,B.cols,(B.gx_m||[]).join('/'),(B.gy_m||[]).join('/'),B.ductOD_mm,B.text,...cv,R.top_m,R.center_x_m,R.center_depth_m,R.top_noSheath_m,R.grade,r.excavErr||'',r.excavErrPct??''];
+    const P=r.points||[];if(!P.length)rows.push([...base,'','','','','','','']);P.forEach((p,i)=>rows.push([...base,i+1,p.x_m,p.h_m,p.T_uT,p.X,p.Y,p.Z]))});
+  download(`관로측정세트_${stamp()}.csv`,'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')});
+$('#rImp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result);const inc=(j.records||(j.schema==='gwanro-record/1'?[j]:[])).filter(r=>r&&r.id&&r.cfg);if(!inc.length)throw 0;
+    const known=new Set(allRecs().map(r=>r.id));const a=loadRecs();let n=0;inc.forEach(r=>{if(known.has(r.id))return;const c=clean(r);if(!c.deviceId)c.deviceId=DEV;c.synced=!mine(c);a.push(c);n++});putRecs(a);renderRecs();$('#rMsg').textContent=`${n}세트를 새로 가져왔어요${inc.length-n?` (이미 있는 ${inc.length-n}개는 건너뜀)`:''}.`;sync()}catch(err){$('#rMsg').textContent='이 앱에서 내보낸 JSON 파일이 아니에요.'}e.target.value=''};rd.readAsText(f)});
+renderMeta();renderRecs();if(CODEV())sync();document.addEventListener('gwanro-unlock',()=>sync());
+const flatOn=()=>$('#flatm').checked;
+(function(){const f=$('#flatm');try{f.checked=localStorage.getItem('gwanro-ar-flat')==='1'}catch(e){}f.addEventListener('change',()=>{try{localStorage.setItem('gwanro-ar-flat',f.checked?'1':'0')}catch(e){}});
+  const g=$('#bgfix');const sync=()=>{g.value=CFG.bgFix>0?CFG.bgFix:''};sync();window.__syncBg=sync;g.addEventListener('input',()=>{const v=parseFloat(g.value);CFG.bgFix=v>0?v:0;saveCfg()})})();
+$('#enter').addEventListener('click',start);
+})();
+</script>
+</body>
+</html>
