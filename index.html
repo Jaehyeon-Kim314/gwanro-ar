@@ -111,6 +111,7 @@ textarea{font-family:var(--mono);font-size:12px;min-height:80px}
       <select id="preset" aria-label="설정 불러오기" style="flex:1">
         <option value="">설정 불러오기…</option>
         <option value="site1">예시 배치 (4×4, 가상 전류)</option>
+        <option value="dist">배전 예시 (2×3, 관 하나에 3상)</option>
       </select>
     </div>
     <details><summary class="hint">역산기에서 복사한 설정 붙여넣기</summary>
@@ -120,7 +121,7 @@ textarea{font-family:var(--mono);font-size:12px;min-height:80px}
     <details id="bankedit"><summary class="hint">관로 배열 편집 (단·열·간격·공별 상)</summary>
       <div class="g2" style="margin-top:8px"><label class="f">단 수(위→아래)<input type="number" id="eRows" min="1" max="6" step="1"></label><label class="f">열 수<input type="number" id="eCols" min="1" max="6" step="1"></label>
       <label class="f">가로(열) 중심간격 m<input type="text" id="eGx" inputmode="decimal" placeholder="0.5 또는 0.5,0.6,0.5"></label><label class="f">세로(단) 중심간격 m<input type="text" id="eGy" inputmode="decimal" placeholder="0.5 또는 0.4,0.5,0.5"></label>
-      <label class="f">관 외경 mm<input type="number" id="eD" min="50" max="400" step="1"></label><label class="f">회선 수<select id="eNc"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+      <label class="f">관 외경 mm<input type="number" id="eD" min="50" max="400" step="1"></label><label class="f">배전 케이블 중심간격 mm<input type="number" id="eTri" min="15" max="120" step="1" placeholder="3상 일괄 관로용, 기본 45"></label><label class="f">회선 수<select id="eNc"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
       <p class="hint" style="margin:8px 0 4px">도면 단면을 보는 그대로 칸마다 고르세요. 1열 = 왼쪽.</p>
       <div class="cellgrid" id="cellgrid"></div></details>
     <div class="bankview" id="bankview"></div>
@@ -195,19 +196,20 @@ const CCOL=[0xc4341f,0x1f7480,0xb07a10,0x5b4b8a];
 
 /* ===== 설정 ===== */
 const BANK44={rows:4,cols:4,sp:0.5,dr:0.1,h:0.03,plus:'last',cells:[['','COM','',''],['1:a','1:b','3:b','3:a'],['0:a','1:c','3:c','2:a'],['0:b','0:c','2:c','2:b']]};
-const PRE={site1:{bank:BANK44,circuits:[{name:'A',group:1,dir:1,off:0,I:[50,50,50]},{name:'B',group:1,dir:1,off:0,I:[50,50,50]},{name:'C',group:2,dir:-1,off:0,I:[150,150,150]},{name:'D',group:2,dir:-1,off:0,I:[150,150,150]}]}};
+const PRE={dist:{bank:{rows:2,cols:3,sp:0.25,dr:0.0875,h:0.03,plus:'last',tri:0.045,cells:[['0:3','','COM'],['1:3','','']]},circuits:[{name:'D1',group:1,dir:1,off:0,I:[200,200,200]},{name:'D2',group:2,dir:1,off:0,I:[150,150,150]}]},site1:{bank:BANK44,circuits:[{name:'A',group:1,dir:1,off:0,I:[50,50,50]},{name:'B',group:1,dir:1,off:0,I:[50,50,50]},{name:'C',group:2,dir:-1,off:0,I:[150,150,150]},{name:'D',group:2,dir:-1,off:0,I:[150,150,150]}]}};
 let CFG;try{CFG=JSON.parse(localStorage.getItem('gwanro-ar-cfg'))}catch(e){}
 if(!CFG||!CFG.bank)CFG=JSON.parse(JSON.stringify(PRE.site1));
 const saveCfg=()=>{try{localStorage.setItem('gwanro-ar-cfg',JSON.stringify(CFG))}catch(e){}};
-function renderCfg(){if(window.__syncBg)window.__syncBg();const b=CFG.bank;let t='';for(let r=0;r<b.rows;r++){t+=(r+1)+'단 ';for(let c=0;c<b.cols;c++){const v=(b.cells[r]||[])[c]||'';t+=(!v?'빈관':v==='COM'?'통신':(CFG.circuits[+v.split(':')[0]]||{}).name+v.split(':')[1]).padEnd(4,' ')+' '}t+='\n'}
-  t+=`열 간격 ${gapList(b,'x').join(',')}m · 단 간격 ${gapList(b,'y').join(',')}m · 관경 ${Math.round(b.dr*2000)}mm\n측정 + 방향 = ${b.plus==='last'?b.cols+'열':'1열'} 쪽\n전류 방향: `+CFG.circuits.map(c=>c.name+(c.dir<0?'(−)':'(+)')).join(' ');$('#bankview').textContent=t;
+const cellLab=v=>!v?'빈관':v==='COM'?'통신':((CFG.circuits[+v.split(':')[0]]||{}).name||'?')+(v.split(':')[1]==='3'?'·3상':v.split(':')[1]);
+function renderCfg(){if(window.__syncBg)window.__syncBg();const b=CFG.bank;let t='';for(let r=0;r<b.rows;r++){t+=(r+1)+'단 ';for(let c=0;c<b.cols;c++){const v=(b.cells[r]||[])[c]||'';t+=cellLab(v).padEnd(4,' ')+' '}t+='\n'}
+  t+=`열 간격 ${gapList(b,'x').join(',')}m · 단 간격 ${gapList(b,'y').join(',')}m · 관경 ${Math.round(b.dr*2000)}mm${b.cells.flat().some(v=>/:3$/.test(v||''))?' · 배전 케이블 간격 '+Math.round((b.tri||0.045)*1000)+'mm':''}\n측정 + 방향 = ${b.plus==='last'?b.cols+'열':'1열'} 쪽\n전류 방향: `+CFG.circuits.map(c=>c.name+(c.dir<0?'(−)':'(+)')).join(' ');$('#bankview').textContent=t;
   $('#currents').innerHTML=CFG.circuits.map((c,k)=>`<div class="row" style="margin-top:10px;justify-content:space-between"><b>${esc(c.name)}회선</b><label class="row" style="gap:4px;font-size:13px">시스 %<input type="number" step="1" min="0" max="50" data-sk="${k}" value="${c.sh||0}" style="width:58px"></label><label class="row" style="gap:6px;font-size:13px">방향<select data-dk="${k}" style="width:auto"><option value="1" ${c.dir>=0?'selected':''}>정방향 (+)</option><option value="-1" ${c.dir<0?'selected':''}>역방향 (−)</option></select></label></div><div class="g3" style="margin-top:4px">${['a','b','c'].map((p,i)=>`<label class="f">${esc(c.name)}회선 ${p}상<input type="number" step="0.1" data-k="${k}" data-i="${i}" value="${c.I[i]}"></label>`).join('')}</div>`).join('')}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.dk!==undefined){CFG.circuits[+t.dataset.dk].dir=+t.value;saveCfg();renderCfg()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.sk!==undefined){CFG.circuits[+t.dataset.sk].sh=Math.max(0,Math.min(50,+t.value||0));saveCfg();return}if(t.dataset.k!==undefined&&t.dataset.i!==undefined){CFG.circuits[+t.dataset.k].I[+t.dataset.i]=+t.value;saveCfg()}});
 $('#preset').addEventListener('change',e=>{if(!e.target.value)return;CFG=JSON.parse(JSON.stringify(PRE[e.target.value]));e.target.value='';saveCfg();renderCfg()});
 $('#cfgapply').addEventListener('click',()=>{try{const c=JSON.parse($('#cfgpaste').value);if(!c.bank||!c.circuits)throw 0;CFG=c;saveCfg();renderCfg();$('#cfgerr').textContent='적용했어요'}catch(e){$('#cfgerr').textContent='형식이 맞지 않아요. 역산기에서 복사한 내용을 그대로 붙여넣으세요.'}});
-function renderEdit(){const b=CFG.bank;$('#eRows').value=b.rows;$('#eCols').value=b.cols;$('#eGx').value=gapList(b,'x').join(',');$('#eGy').value=gapList(b,'y').join(',');$('#eD').value=Math.round(b.dr*2000);$('#eNc').value=CFG.circuits.length;
-  const opts=[['','빈관'],['COM','통신']];CFG.circuits.forEach((c,k)=>['a','b','c'].forEach(p=>opts.push([k+':'+p,c.name+p])));
+function renderEdit(){const b=CFG.bank;$('#eRows').value=b.rows;$('#eCols').value=b.cols;$('#eGx').value=gapList(b,'x').join(',');$('#eGy').value=gapList(b,'y').join(',');$('#eD').value=Math.round(b.dr*2000);$('#eTri').value=Math.round((b.tri||0.045)*1000);$('#eNc').value=CFG.circuits.length;
+  const opts=[['','빈관'],['COM','통신']];CFG.circuits.forEach((c,k)=>{['a','b','c'].forEach(p=>opts.push([k+':'+p,c.name+p]));opts.push([k+':3',c.name+' 3상(배전)'])});
   const g=$('#cellgrid');g.style.gridTemplateColumns=`34px repeat(${b.cols},minmax(0,1fr))`;
   let h='<span></span>';for(let c=0;c<b.cols;c++)h+=`<span class="lab">${c+1}열</span>`;
   for(let r=0;r<b.rows;r++){h+=`<span class="lab">${r+1}단</span>`;for(let c=0;c<b.cols;c++){const v=(b.cells[r]||[])[c]||'';h+=`<select data-cr="${r}" data-cc="${c}" aria-label="${r+1}단 ${c+1}열">${opts.map(([val,t])=>`<option value="${val}" ${val===v?'selected':''}>${t}</option>`).join('')}</select>`}}
@@ -218,6 +220,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.cr!==undefined){CFG.bank.cells[+t.dataset.cr][+t.dataset.cc]=t.value;saveCfg();renderCfg();return}
   if(t.id==='eRows'||t.id==='eCols'){resizeBank();saveCfg();renderCfg();renderEdit()}
   else if(t.id==='eGx'||t.id==='eGy'){const k=t.id==='eGx'?'gx':'gy';const v=String(t.value).split(/[,\s]+/).map(Number).filter(n=>n>0&&n<3);if(v.length){CFG.bank[k]=v;saveCfg();renderCfg()}renderEdit()}
+  else if(t.id==='eTri'){const v=+t.value;if(v>0){CFG.bank.tri=v/1000;saveCfg();renderCfg()}}
   else if(t.id==='eD'){const v=+t.value;if(v>0){CFG.bank.dr=v/2000;saveCfg();renderCfg()}}
   else if(t.id==='eNc'){const n=+t.value;const names='ABCD';while(CFG.circuits.length<n){const k=CFG.circuits.length;CFG.circuits.push({name:names[k],group:k,dir:1,off:0,I:[0,0,0]})}
     if(CFG.circuits.length>n){CFG.circuits.length=n;CFG.bank.cells=CFG.bank.cells.map(row=>row.map(v=>v&&v!=='COM'&&+v.split(':')[0]>=n?'':v))}saveCfg();renderCfg();renderEdit()}});
@@ -231,7 +234,10 @@ function axisPos(b,ax){const g=gapList(b,ax);const pos=[0];g.forEach(v=>pos.push
 function spanHalf(b,ax){return gapList(b,ax).reduce((a,v)=>a+v,0)/2}
 function cellPos(b,r,c){const f=b.plus==='last'?1:-1;return{cx:axisPos(b,'x')[c-1]*f,cy:-axisPos(b,'y')[r-1]}}
 function buildCond(b,circ,noSheath){const cx=[],cy=[],re=[],im=[];for(let r=1;r<=b.rows;r++)for(let c=1;c<=b.cols;c++){const v=(b.cells[r-1]||[])[c-1]||'';if(!v||v==='COM')continue;const[ks,p]=v.split(':');const ci=circ[+ks];if(!ci)continue;
-  const shf=noSheath?1:1-Math.min(90,Math.max(0,+ci.sh||0))/100;const m=Math.abs(ci.I['abc'.indexOf(p)])*ci.dir*shf;const a=(PH[p]+(+ci.off||0))*Math.PI/180;const q=cellPos(b,r,c);cx.push(q.cx);cy.push(q.cy);re.push(m*Math.cos(a));im.push(m*Math.sin(a))}return{cx,cy,re,im}}
+  const shf=noSheath?1:1-Math.min(90,Math.max(0,+ci.sh||0))/100;const q=cellPos(b,r,c);
+  const add=(ph,x,y)=>{const m=Math.abs(ci.I['abc'.indexOf(ph)])*ci.dir*shf;const a=(PH[ph]+(+ci.off||0))*Math.PI/180;cx.push(x);cy.push(y);re.push(m*Math.cos(a));im.push(m*Math.sin(a))};
+  if(p==='3'){/* 배전: 관 하나에 3상 삼각(트레포일) 배치 */const rr=(b.tri||0.045)/Math.sqrt(3);['a','b','c'].forEach((ph,i)=>{const t=(90+120*i)*Math.PI/180;add(ph,q.cx+rr*Math.cos(t),q.cy+rr*Math.sin(t))})}
+  else add(p,q.cx,q.cy)}return{cx,cy,re,im}}
 function fieldT(x,h,x0,d,C){let ur=0,ui=0,vr=0,vi=0;for(let i=0;i<C.cx.length;i++){const X=x-(x0+C.cx[i]),Y=h+d-C.cy[i],k=0.2/(X*X+Y*Y);ur-=k*Y*C.re[i];ui-=k*Y*C.im[i];vr+=k*X*C.re[i];vi+=k*X*C.im[i]}return Math.sqrt(ur*ur+ui*ui+vr*vr+vi*vi)}
 function solveLin(A,b){const n=b.length;const M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];const d=M[i][i];if(Math.abs(d)<1e-14)return null;for(let k=i+1;k<n;k++){const f=M[k][i]/d;for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j]}}const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i]}return x}
 function lm(fn,p0,lb,ub,maxIt=80){const cl=p=>p.map((v,i)=>Math.min(ub[i],Math.max(lb[i],v)));let p=cl(p0),r=fn(p),cost=r.reduce((s,v)=>s+v*v,0),lam=1e-2;const n=p.length;
@@ -458,7 +464,7 @@ window.__gwanroDemo=function(R,eye){if(!renderer){renderer=new THREE.WebGLRender
   m.addEventListener('change',upd);upd()})();
 
 /* ===== 측정 세트 저장 (폰 + 공유 시트) ===== */
-const SHARE_URL='https://script.google.com/macros/s/AKfycbw1s8iNjWeyTyQx-SYN139Os9pmaIhmbm0WtAJj2yedoZqDg2eu5X_c2l9zBt1WgM0/exec';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 넣으세요. 비우면 이 폰에만 저장
+const SHARE_URL='';   // ← 구글 Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 넣으세요. 비우면 이 폰에만 저장
 const REC={key:'gwanro-ar-records',mkey:'gwanro-ar-meta',ckey:'gwanro-ar-shared',cur:null,shared:null,busy:false};
 const DEV=(()=>{let d;try{d=localStorage.getItem('gwanro-ar-dev');if(!d){d='D'+Math.random().toString(36).slice(2,10);localStorage.setItem('gwanro-ar-dev',d)}}catch(e){d='Dtmp'}return d})();
 const CODEV=()=>{try{return localStorage.getItem('gwanro-ar-code')||''}catch(e){return''}};
@@ -479,7 +485,7 @@ const mine=r=>!r.deviceId||r.deviceId===DEV;
 function renderMeta(){for(const id in MF)$('#'+id).value=META[MF[id]]||'';const r=REC.cur&&findRec(REC.cur);$('#rCur').textContent=r?`불러온 세트: ${r.line||'이름 없음'} ${r.section||''}${mine(r)?' (덮어쓰기 가능)':' (동료 세트 — 저장하면 내 새 세트로 저장돼요)'}`:'새 세트 (아직 저장 안 함)'}
 function lastRun(){if(st.pts&&st.pts.length)return{pts:st.pts.map(p=>({x:p.x,h:p.h||0,X:p.X,Y:p.Y,Z:p.Z}))};try{const r=JSON.parse(localStorage.getItem('gwanro-ar-last'));if(r&&r.pts)return{pts:r.pts}}catch(e){}return{pts:[]}}
 function errPct(t){const m=String(t||'').replace(/[−–]/g,'-').match(/[-+]?\d+(\.\d+)?/);return m?+m[0]:null}
-function bankText(b){return b.cells.map((row,r)=>(r+1)+'단['+row.map(v=>!v?'빈':v==='COM'?'통신':(CFG.circuits[+v.split(':')[0]]||{}).name+v.split(':')[1]).join(' ')+']').join(' ')}
+function bankText(b){return b.cells.map((row,r)=>(r+1)+'단['+row.map(cellLab).join(' ')+']').join(' ')}
 function buildRecord(id){const run=lastRun();const P=run.pts.map(q=>({x:q.x,h:q.h||0,T:Math.hypot(q.X||0,q.Y||0,q.Z||0)}));const R=P.length>=5?solve(P):null;
   return{schema:'gwanro-record/1',id:id||('R'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),savedAt:new Date().toISOString(),author:META.author||'',deviceId:DEV,
     line:META.line||'',section:META.section||'',measuredAt:META.measuredAt||'',currentAt:META.currentAt||'',note:META.note||'',excavErr:(META.excavErr||'').trim(),excavErrPct:errPct(META.excavErr),
